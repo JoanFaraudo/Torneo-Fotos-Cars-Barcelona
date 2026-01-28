@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torneo de Fotos</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f5f5f5; margin:0; padding:20px; }
+    h1, h2 { text-align:center; }
+    .card { background:#fff; border-radius:12px; padding:20px; margin:20px auto; max-width:900px; box-shadow:0 4px 10px rgba(0,0,0,.1); }
+    .btns { display:flex; gap:20px; justify-content:center; flex-wrap:wrap; }
+    button { padding:10px 16px; border:none; border-radius:8px; cursor:pointer; font-size:15px; }
+    .primary { background:#4f46e5; color:white; }
+    .secondary { background:#10b981; color:white; }
+    .hidden { display:none; }
+    .categories { display:flex; gap:15px; justify-content:center; flex-wrap:wrap; }
+    .category { background:#e5e7eb; padding:10px 16px; border-radius:8px; cursor:pointer; }
+    .photos { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:20px; margin-top:20px; }
+    .photo { background:#fafafa; border-radius:10px; padding:10px; text-align:center; position:relative; }
+    .photo img { max-width:100%; border-radius:8px; }
+    .votes { position:absolute; top:10px; right:10px; background:#111827; color:white; padding:4px 8px; border-radius:20px; font-size:13px; }
+    input { padding:10px; width:100%; margin:8px 0; border-radius:6px; border:1px solid #ccc; }
+  </style>
+</head>
+<body>
+
+<h1>🏆 Torneo de Fotos</h1>
+
+<div class="card" id="login">
+  <h2>Identifícate para continuar</h2>
+  <input type="text" id="name" placeholder="Tu nombre" required />
+  <input type="email" id="email" placeholder="Tu correo" required />
+  <button class="primary" onclick="saveUser()">Entrar</button>
+</div>
+
+<div class="card hidden" id="step1">
+  <h2>Elige una opción</h2>
+  <div class="btns">
+    <button class="primary" onclick="chooseMode('upload')">Subir foto y entrar al torneo</button>
+    <button class="secondary" onclick="chooseMode('vote')">Votar foto</button>
+  </div>
+</div>
+
+<div class="card hidden" id="step2">
+  <h2>Selecciona una categoría</h2>
+  <div class="categories">
+    <div class="category" onclick="chooseCategory('Naturaleza')">Naturaleza</div>
+    <div class="category" onclick="chooseCategory('Personas')">Personas</div>
+    <div class="category" onclick="chooseCategory('Creativa')">Creativa</div>
+  </div>
+</div>
+
+<div class="card hidden" id="uploadSection">
+  <h2>Sube tu foto</h2>
+  <input type="file" accept="image/*" />
+  <p>Tu foto entrará automáticamente en la categoría seleccionada.</p>
+</div>
+
+<div class="card hidden" id="voteSection">
+  <h2>Vota tu foto favorita</h2>
+  <div class="photos" id="photoGrid"></div>
+</div>
+
+<script>
+  let mode = null;
+  let category = null;
+  let user = {};
+
+  const photos = {
+    Naturaleza: [0,0,0],
+    Personas: [0,0,0],
+    Creativa: [0,0,0]
+  };
+
+  function saveUser() {
+    const name = document.getElementById('name').value;
+    const email = document.getElementById('email').value;
+    if (!name || !email) return alert('Completa nombre y correo');
+    user = { name, email };
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('step1').classList.remove('hidden');
+  }
+
+  function chooseMode(m) {
+    mode = m;
+    document.getElementById('step1').classList.add('hidden');
+    document.getElementById('step2').classList.remove('hidden');
+  }
+
+  function chooseCategory(c) {
+    category = c;
+    document.getElementById('step2').classList.add('hidden');
+    if (mode === 'upload') {
+      document.getElementById('uploadSection').classList.remove('hidden');
+    } else {
+      loadVoting();
+      document.getElementById('voteSection').classList.remove('hidden');
+    }
+  }
+
+  function loadVoting() {
+    const grid = document.getElementById('photoGrid');
+    grid.innerHTML = '';
+    photos[category].forEach((v, i) => {
+      const div = document.createElement('div');
+      div.className = 'photo';
+      div.innerHTML = `
+        <span class="votes">${v} votos</span>
+        <img src="https://via.placeholder.com/300?text=${category}+${i+1}" />
+        <br><button onclick="vote(${i})">Votar</button>
+      `;
+      grid.appendChild(div);
+    });
+  }
+
+  function vote(index) {
+    const key = `voted_${user.email}_${category}`;
+    if (localStorage.getItem(key)) {
+      return alert('Solo puedes votar una vez en esta categoría');
+    }
+    photos[category][index]++;
+    localStorage.setItem(key, 'true');
+    loadVoting();
+  }
+</script>
+
+</body>
+</html>
